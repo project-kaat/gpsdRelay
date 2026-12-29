@@ -77,6 +77,8 @@ class nmeaServerService : Service(), OnNmeaMessageListener, LocationListener {
     private lateinit var locationManager : LocationManager
 
     private var sendInterval : Long = 0
+    private var correctRmcRolloverEnabled = false
+    private var rolloverReported = false
     private var isMockLocation : Boolean = false
     private val serverList : MutableList<SocketServerInterface> = mutableListOf()
     private val runningServerList : MutableList<SocketServerInterface> = mutableListOf()
@@ -130,21 +132,6 @@ class nmeaServerService : Service(), OnNmeaMessageListener, LocationListener {
         coordinate = "$paddedDegrees$integerPartOfMinutes.$fractionalPartOfMinutes$orientation"
 
         return coordinate
-    }
-
-    private fun getChecksumString(message : String) : String {
-        var checksum = 0
-        for (char in message) {
-            when (char) {
-                '$' -> continue
-                '*' -> break
-                else -> {
-                    checksum = checksum.xor(char.code)
-                }
-            }
-        }
-
-        return String.format("%02X", checksum)
     }
 
     private fun getGNGGA(p0 : Location) : String {
@@ -291,6 +278,23 @@ class nmeaServerService : Service(), OnNmeaMessageListener, LocationListener {
         return msg
     }
 
+    private fun sendNmea(message: String, isGenerated: Boolean) {
+        val data = if (correctRmcRolloverEnabled) {
+            correctRmcRollover(message, System.currentTimeMillis())
+        } else message
+
+        if (data != message && !rolloverReported) {
+            Log.w(TAG, "Corrected a 1024-week GPS rollover in the RMC date")
+            rolloverReported = true
+        }
+
+        runningServerList.forEach {
+            if (it.isConnected()) {
+                it.send(OutgoingMessage(isGenerated, data))
+            }
+        }
+    }
+
     override fun onLocationChanged(location: Location) {
 
         isMockLocation = isMockLocationEnabled(location)
@@ -301,21 +305,12 @@ class nmeaServerService : Service(), OnNmeaMessageListener, LocationListener {
         else
             getGPRMC(location)
 
-        runningServerList.forEach() {
-            if (it.isConnected()) {
-                it.send(OutgoingMessage(isGenerated = true, msg))
-            }
-        }
+        sendNmea(msg, isGenerated = true)
     }
 
     override fun onNmeaMessage(p0: String?, p1: Long) {
-        //Log.i("SERVICE", "nmea message received: ${p0}")
         if (p0 != null) {
-            runningServerList.forEach() {
-                if (it.isConnected()) {
-                    it.send(OutgoingMessage(isGenerated = false, p0))
-                }
-            }
+            sendNmea(p0, isGenerated = false)
         }
     }
 
@@ -344,11 +339,10 @@ class nmeaServerService : Service(), OnNmeaMessageListener, LocationListener {
 
         runBlocking() {
             GlobalScope.launch {
-                sendInterval =
-                    database.settingsDao.getSettings().first()[0].nmeaGenerationIntervalMs
-
-                monitorDefaultNetwork =
-                    database.settingsDao.getSettings().first()[0].monitorDefaultNetworkEnabled
+                val settings = database.settingsDao.getSettings().first()[0]
+                sendInterval = settings.nmeaGenerationIntervalMs
+                monitorDefaultNetwork = settings.monitorDefaultNetworkEnabled
+                correctRmcRolloverEnabled = settings.correctRmcRolloverEnabled
 
                 //init enabled tcp servers (just 1 atm)
 

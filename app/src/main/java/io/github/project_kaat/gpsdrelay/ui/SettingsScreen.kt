@@ -59,6 +59,7 @@ fun SettingsScreen(settingsDao : SettingsDao) {
     var autoStartEnabledTmp by remember {mutableStateOf(settings[0].autostartEnabled)}
     var autoStartTimeoutTmp by remember {mutableStateOf(settings[0].autostartNetworkTimeoutS.toString())}
     var monitorDefaultNetworkTmp by remember {mutableStateOf(settings[0].monitorDefaultNetworkEnabled)}
+    var correctRmcRolloverTmp by remember { mutableStateOf(settings[0].correctRmcRolloverEnabled) }
 
     var mutated by remember {mutableStateOf(false)}
 
@@ -82,7 +83,8 @@ fun SettingsScreen(settingsDao : SettingsDao) {
                                         autoStartEnabledTmp,
                                         autoStartTimeoutTmp.toInt(),
                                         generationIntervalTmp.toLong(),
-                                        monitorDefaultNetworkTmp
+                                        monitorDefaultNetworkTmp,
+                                        correctRmcRolloverTmp
                                     )
                                 )
                             } catch (_ : Exception) {
@@ -137,6 +139,20 @@ fun SettingsScreen(settingsDao : SettingsDao) {
                     mutated = true
                     autoStartTimeoutTmp = it
                 })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = correctRmcRolloverTmp, onCheckedChange = {
+                    correctRmcRolloverTmp = it
+                    mutated = true
+                }, enabled = !isServiceRunning.value)
+                Column {
+                    Text(stringResource(R.string.settings_rmc_rollover_title))
+                    Text(
+                        stringResource(R.string.settings_rmc_rollover_explanation),
+                        fontWeight = FontWeight.Light,
+                        fontSize = 14.sp
+                    )
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = monitorDefaultNetworkTmp, onCheckedChange = {
                     monitorDefaultNetworkTmp = !monitorDefaultNetworkTmp
