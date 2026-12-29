@@ -79,6 +79,8 @@
 
     <string name="settings_lockscreen_warning">gpsdRelay will only autostart after the device is unlocked for the first time</string>
 
+    <string name="settings_rmc_rollover_title">Correct 1024-week GPS rollover</string>
+    <string name="settings_rmc_rollover_explanation">Correct RMC dates exactly 1024 weeks behind the device’s UTC date. Requires an accurate device clock. Leave off for recorded data.</string>
     <string name="settings_monitor_default_network_title">Monitor default network state</string>
     <string name="settings_monitor_default_network_explanation">Stop and restart the servers when default network disconnects or reconnects</string>
 

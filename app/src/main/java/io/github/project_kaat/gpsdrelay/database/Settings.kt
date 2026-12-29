@@ -1,5 +1,6 @@
 package io.github.project_kaat.gpsdrelay.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -14,7 +15,9 @@ data class Settings(
     val autostartEnabled : Boolean,
     val autostartNetworkTimeoutS : Int,
     val nmeaGenerationIntervalMs : Long,
-    val monitorDefaultNetworkEnabled : Boolean
+    val monitorDefaultNetworkEnabled : Boolean,
+    @ColumnInfo(defaultValue = "0")
+    val correctRmcRolloverEnabled : Boolean = false
 )
 
 @Dao

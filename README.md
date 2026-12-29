@@ -16,6 +16,12 @@ For this to work, the device needs to have a GPS fix available and the gpsd serv
 
 or get it from the [Releases section](https://github.com/project-kaat/gpsdRelay/releases/latest).
 
+### GPS week rollover
+
+Some receivers report an RMC date exactly 1024 weeks too early. If the device clock is accurate, stop the service, enable **Correct 1024-week GPS rollover** in Settings, apply the change and restart the service. This option is off by default.
+
+For both relayed and generated active RMC sentences, the service checks the original checksum and compares the date with the device’s UTC date. It corrects only a difference of exactly 1024 weeks in the past, preserves the fix time, and recomputes the checksum. The first correction is logged without location data. Leave the option off when replaying recorded data.
+
 ### Screenshots
 
 <p>
